@@ -1,14 +1,58 @@
 import { useEffect, useState } from 'react'
-import { getSession, setSession, getItems } from './lib/db'
+import { getSession, setSession, getItems, addItem, updateItem, deleteItem } from './lib/db'
 import { isCloud } from './lib/supabase'
+import { STATUS_CYCLE } from './lib/constants'
 import HouseholdGate from './components/HouseholdGate'
+import InventoryView from './components/InventoryView'
+import ItemSheet from './components/ItemSheet'
 
-function Home({ household }) {
+function summary(items) {
+  if (!items) return ''
+  const toBuy = items.filter((i) => i.status === 'to_buy' || i.status === 'out').length
+  const low = items.filter((i) => i.status === 'low').length
+  const parts = [`${items.length} item${items.length === 1 ? '' : 's'}`]
+  if (toBuy > 0) parts.push(`${toBuy} to buy`)
+  if (low > 0) parts.push(`${low} low`)
+  return parts.join(' · ')
+}
+
+export default function App() {
+  const [household, setHousehold] = useState(undefined)
   const [items, setItems] = useState(null)
+  const [sheet, setSheet] = useState(null)
 
   useEffect(() => {
-    getItems(household.id).then(setItems).catch(() => setItems([]))
-  }, [household.id])
+    setHousehold(getSession())
+  }, [])
+
+  useEffect(() => {
+    if (household) {
+      getItems(household.id).then(setItems).catch(() => setItems([]))
+    }
+  }, [household])
+
+  async function handleSave(draft) {
+    if (sheet?.mode === 'edit') {
+      const updated = await updateItem(sheet.item.id, draft)
+      setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)))
+    } else {
+      const created = await addItem(household.id, draft)
+      setItems((prev) => [...prev, created])
+    }
+    setSheet(null)
+  }
+
+  async function handleDelete(id) {
+    await deleteItem(id)
+    setItems((prev) => prev.filter((i) => i.id !== id))
+    setSheet(null)
+  }
+
+  async function handleCycleStatus(item) {
+    const next = STATUS_CYCLE[(STATUS_CYCLE.indexOf(item.status) + 1) % STATUS_CYCLE.length]
+    const updated = await updateItem(item.id, { status: next })
+    setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)))
+  }
 
   async function copyCode() {
     try {
@@ -18,46 +62,62 @@ function Home({ household }) {
     }
   }
 
+  if (household === undefined) {
+    return <div className="min-h-dvh" />
+  }
+
+  if (!household) {
+    return <HouseholdGate />
+  }
+
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md px-6 py-10">
-      <header className="mb-8 flex items-start justify-between">
+    <div className="mx-auto min-h-dvh w-full max-w-md px-5 pb-32 pt-8">
+      <header className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-stone-900">Pantry</h1>
-          <p className="mt-1 text-sm text-stone-500">
-            {items === null ? 'Loading…' : items.length === 0 ? 'No items yet' : `${items.length} item${items.length === 1 ? '' : 's'}`}
-          </p>
+          <p className="mt-0.5 text-sm text-stone-500">{summary(items)}</p>
         </div>
-        <button
-          onClick={() => {
-            setSession(null)
-            window.location.reload()
-          }}
-          className="rounded-lg px-3 py-1.5 text-sm text-stone-400 transition hover:bg-stone-200 hover:text-stone-600"
-        >
-          Leave
-        </button>
-      </header>
-
-      <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
-        <p className="text-xs font-semibold tracking-wide text-stone-400 uppercase">Household code</p>
-        <div className="mt-2 flex items-center justify-between">
-          <span className="text-2xl font-bold tracking-[0.3em] text-stone-900">{household.code}</span>
+        <div className="flex items-center gap-1">
           <button
             onClick={copyCode}
-            className="rounded-lg bg-stone-100 px-3 py-1.5 text-sm font-medium text-stone-600 transition hover:bg-stone-200"
+            title="Copy household code"
+            className="rounded-lg bg-stone-200/70 px-2.5 py-1.5 font-mono text-sm font-bold tracking-widest text-stone-600 transition hover:bg-stone-300/70"
           >
-            Copy
+            {household.code}
+          </button>
+          <button
+            onClick={() => {
+              setSession(null)
+              window.location.reload()
+            }}
+            className="rounded-lg px-3 py-1.5 text-sm text-stone-400 transition hover:bg-stone-200 hover:text-stone-600"
+          >
+            Leave
           </button>
         </div>
-        <p className="mt-2 text-xs text-stone-400">Share this code so others can join this inventory.</p>
-      </div>
+      </header>
 
-      <div className="mt-8 flex flex-col items-center rounded-2xl border border-dashed border-stone-300 px-6 py-14 text-center">
-        <span className="mb-3 text-4xl">🛒</span>
-        <p className="font-semibold text-stone-700">Your inventory lives here</p>
-        <p className="mt-1 max-w-[26ch] text-sm text-stone-400">
-          Adding items and updating statuses arrives in the next phase.
-        </p>
+      {items === null ? (
+        <div className="space-y-2">
+          {[0, 1, 2].map((n) => (
+            <div key={n} className="h-[68px] animate-pulse rounded-2xl bg-stone-200/60" />
+          ))}
+        </div>
+      ) : (
+        <InventoryView
+          items={items}
+          onCycle={handleCycleStatus}
+          onEdit={(item) => setSheet({ mode: 'edit', item })}
+        />
+      )}
+
+      <div className="fixed bottom-0 left-1/2 w-full max-w-md -translate-x-1/2 bg-gradient-to-t from-[#f7f7f5] via-[#f7f7f5]/95 to-transparent px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-8">
+        <button
+          onClick={() => setSheet({ mode: 'add' })}
+          className="w-full rounded-2xl bg-emerald-600 py-4 text-base font-semibold text-white shadow-lg shadow-emerald-600/25 transition hover:bg-emerald-700 active:scale-[0.98]"
+        >
+          ＋ Add item
+        </button>
       </div>
 
       {!isCloud && (
@@ -65,20 +125,16 @@ function Home({ household }) {
           Local mode — connect Supabase to sync across devices.
         </p>
       )}
+
+      {sheet && (
+        <ItemSheet
+          mode={sheet.mode}
+          item={sheet.item}
+          onClose={() => setSheet(null)}
+          onSave={handleSave}
+          onDelete={handleDelete}
+        />
+      )}
     </div>
   )
-}
-
-export default function App() {
-  const [household, setHousehold] = useState(undefined)
-
-  useEffect(() => {
-    setHousehold(getSession())
-  }, [])
-
-  if (household === undefined) {
-    return <div className="min-h-dvh" />
-  }
-
-  return household ? <Home household={household} /> : <HouseholdGate />
 }
