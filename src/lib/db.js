@@ -1,0 +1,145 @@
+import { supabase, isCloud } from './supabase'
+
+const STORAGE_KEY = 'pantry:data'
+const SESSION_KEY = 'pantry:household'
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+
+function loadData() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? { households: [], items: [] }
+  } catch {
+    return { households: [], items: [] }
+  }
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+}
+
+function newId() {
+  return crypto.randomUUID()
+}
+
+export function generateCode() {
+  let code = ''
+  for (let i = 0; i < 6; i++) {
+    code += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]
+  }
+  return code
+}
+
+export function getSession() {
+  try {
+    return JSON.parse(localStorage.getItem(SESSION_KEY))
+  } catch {
+    return null
+  }
+}
+
+export function setSession(household) {
+  if (household) {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(household))
+  } else {
+    localStorage.removeItem(SESSION_KEY)
+  }
+}
+
+export async function createHousehold() {
+  if (isCloud) {
+    const code = generateCode()
+    const { data, error } = await supabase
+      .from('households')
+      .insert({ code })
+      .select()
+      .single()
+    if (error) throw error
+    return { id: data.id, code: data.code }
+  }
+
+  const data = loadData()
+  const household = { id: newId(), code: generateCode() }
+  data.households.push(household)
+  saveData(data)
+  return household
+}
+
+export async function findHouseholdByCode(code) {
+  const normalized = code.trim().toUpperCase()
+  if (isCloud) {
+    const { data, error } = await supabase
+      .from('households')
+      .select('id, code')
+      .eq('code', normalized)
+      .maybeSingle()
+    if (error) throw error
+    return data
+  }
+
+  const data = loadData()
+  return data.households.find((h) => h.code === normalized) ?? null
+}
+
+export async function getItems(householdId) {
+  if (isCloud) {
+    const { data, error } = await supabase
+      .from('items')
+      .select('*')
+      .eq('household_id', householdId)
+      .order('created_at', { ascending: true })
+    if (error) throw error
+    return data
+  }
+
+  const data = loadData()
+  return data.items.filter((i) => i.household_id === householdId)
+}
+
+export async function addItem(householdId, { name, category = 'Other', quantity = 1, unit = null }) {
+  if (isCloud) {
+    const { data, error } = await supabase
+      .from('items')
+      .insert({ household_id: householdId, name, category, quantity, unit })
+      .select()
+      .single()
+    if (error) throw error
+    return data
+  }
+
+  const data = loadData()
+  const item = { id: newId(), household_id: householdId, name, category, quantity, unit, status: 'in_stock' }
+  data.items.push(item)
+  saveData(data)
+  return item
+}
+
+export async function updateItem(itemId, patch) {
+  if (isCloud) {
+    const { data, error } = await supabase
+      .from('items')
+      .update({ ...patch, updated_at: new Date().toISOString() })
+      .eq('id', itemId)
+      .select()
+      .single()
+    if (error) throw error
+    return data
+  }
+
+  const data = loadData()
+  const item = data.items.find((i) => i.id === itemId)
+  if (!item) throw new Error('Item not found')
+  Object.assign(item, patch)
+  saveData(data)
+  return item
+}
+
+export async function deleteItem(itemId) {
+  if (isCloud) {
+    const { error } = await supabase.from('items').delete().eq('id', itemId)
+    if (error) throw error
+    return
+  }
+
+  const data = loadData()
+  data.items = data.items.filter((i) => i.id !== itemId)
+  saveData(data)
+}
