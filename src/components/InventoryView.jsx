@@ -1,4 +1,4 @@
-import { CATEGORIES, STATUS_ORDER } from '../lib/constants'
+import { STATUS_ORDER } from '../lib/constants'
 import StatusPill from './StatusPill'
 
 function EmptyState() {
@@ -14,17 +14,18 @@ function EmptyState() {
   )
 }
 
-export default function InventoryView({ items, onCycle, onEdit }) {
+export default function InventoryView({ items, categories, onCycle, onEdit }) {
   if (items.length === 0) return <EmptyState />
 
-  const groups = CATEGORIES.map((c) => ({
-    ...c,
-    items: items
-      .filter((i) =>
-        CATEGORIES.some((cat) => cat.id === i.category) ? i.category === c.id : c.id === 'Other'
-      )
-      .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]),
-  })).filter((g) => g.items.length > 0)
+  const known = new Set(categories.map((c) => c.id))
+  const groups = categories
+    .map((c) => ({
+      ...c,
+      items: items
+        .filter((i) => (known.has(i.category) ? i.category === c.id : c.id === 'Other'))
+        .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]),
+    }))
+    .filter((g) => g.items.length > 0)
 
   return (
     <div className="space-y-6">

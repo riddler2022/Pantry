@@ -1,13 +1,24 @@
-export const CATEGORIES = [
-  { id: 'Produce', emoji: '🥬' },
+export const DEFAULT_CATEGORIES = [
+  { id: 'Vegetables', emoji: '🥬' },
+  { id: 'Fruit', emoji: '🍎' },
   { id: 'Dairy', emoji: '🥛' },
   { id: 'Meat', emoji: '🥩' },
-  { id: 'Bakery', emoji: '🍞' },
-  { id: 'Pantry', emoji: '🥫' },
+  { id: 'Legumes', emoji: '🫘' },
+  { id: 'Grains', emoji: '🌾' },
+  { id: 'Bread', emoji: '🍞' },
   { id: 'Frozen', emoji: '🧊' },
   { id: 'Drinks', emoji: '🧃' },
+  { id: 'Snacks & Sweets', emoji: '🍫' },
+  { id: 'Sauces & Condiments', emoji: '🫙' },
+  { id: 'Spices & Herbs', emoji: '🌿' },
   { id: 'Household', emoji: '🧻' },
+  { id: 'Personal Care', emoji: '🧼' },
   { id: 'Other', emoji: '📦' },
+]
+
+export const EMOJI_CHOICES = [
+  '📦', '🥬', '🍎', '🥛', '🥩', '🌾', '🍞', '🧊', '🧃', '🫘', '🍫', '🫙', '🌿',
+  '🧻', '🧼', '💊', '🐶', '🐱', '👶', '🧴', '🔧', '🌸', '⚽', '📚',
 ]
 
 export const STATUSES = [

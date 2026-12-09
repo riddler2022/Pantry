@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { CATEGORIES, STATUSES, UNITS } from '../lib/constants'
+import { STATUSES, UNITS } from '../lib/constants'
 
-export default function ItemSheet({ mode, item, onClose, onSave, onDelete }) {
+export default function ItemSheet({ mode, item, categories, onClose, onSave, onDelete }) {
   const editing = mode === 'edit'
   const [name, setName] = useState(item?.name ?? '')
-  const [category, setCategory] = useState(item?.category ?? 'Produce')
+  const [category, setCategory] = useState(item?.category ?? categories[0]?.id ?? 'Other')
   const [quantity, setQuantity] = useState(item?.quantity ?? 1)
   const [unit, setUnit] = useState(item?.unit ?? '')
   const [status, setStatus] = useState(item?.status ?? 'in_stock')
@@ -68,7 +68,7 @@ export default function ItemSheet({ mode, item, onClose, onSave, onDelete }) {
 
         <p className="mb-2 text-xs font-semibold tracking-wide text-stone-400 uppercase">Category</p>
         <div className="mb-4 flex flex-wrap gap-1.5">
-          {CATEGORIES.map((c) => (
+          {categories.map((c) => (
             <button
               key={c.id}
               type="button"

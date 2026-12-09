@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { getSession, setSession, getItems, addItem, updateItem, deleteItem } from './lib/db'
+import { getCategories, addCustomCategory, deleteCategory } from './lib/categories'
 import { isCloud } from './lib/supabase'
-import { STATUS_CYCLE } from './lib/constants'
+import { STATUS_CYCLE, DEFAULT_CATEGORIES } from './lib/constants'
 import HouseholdGate from './components/HouseholdGate'
 import InventoryView from './components/InventoryView'
 import ItemSheet from './components/ItemSheet'
+import ManageCategoriesSheet from './components/ManageCategoriesSheet'
 
 function summary(items) {
   if (!items) return ''
@@ -19,6 +21,7 @@ function summary(items) {
 export default function App() {
   const [household, setHousehold] = useState(undefined)
   const [items, setItems] = useState(null)
+  const [categories, setCategories] = useState(DEFAULT_CATEGORIES)
   const [sheet, setSheet] = useState(null)
 
   useEffect(() => {
@@ -26,9 +29,9 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (household) {
-      getItems(household.id).then(setItems).catch(() => setItems([]))
-    }
+    if (!household) return
+    getItems(household.id).then(setItems).catch(() => setItems([]))
+    getCategories(household.id).then(setCategories).catch(() => {})
   }, [household])
 
   async function handleSave(draft) {
@@ -54,6 +57,17 @@ export default function App() {
     setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)))
   }
 
+  async function handleCreateCategory({ name, emoji }) {
+    await addCustomCategory(household.id, { name, emoji })
+    setCategories(await getCategories(household.id))
+  }
+
+  async function handleDeleteCategory(category) {
+    await deleteCategory(household.id, category)
+    setCategories(await getCategories(household.id))
+    setItems((prev) => prev.map((i) => (i.category === category.id ? { ...i, category: 'Other' } : i)))
+  }
+
   async function copyCode() {
     try {
       await navigator.clipboard.writeText(household.code)
@@ -69,6 +83,9 @@ export default function App() {
   if (!household) {
     return <HouseholdGate />
   }
+
+  const counts =
+    items?.reduce((acc, i) => ({ ...acc, [i.category]: (acc[i.category] ?? 0) + 1 }), {}) ?? {}
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md px-5 pb-32 pt-8">
@@ -104,11 +121,22 @@ export default function App() {
           ))}
         </div>
       ) : (
-        <InventoryView
-          items={items}
-          onCycle={handleCycleStatus}
-          onEdit={(item) => setSheet({ mode: 'edit', item })}
-        />
+        <>
+          <InventoryView
+            items={items}
+            categories={categories}
+            onCycle={handleCycleStatus}
+            onEdit={(item) => setSheet({ mode: 'edit', item })}
+          />
+          {items.length > 0 && (
+            <button
+              onClick={() => setSheet({ mode: 'categories' })}
+              className="mx-auto mt-8 block text-sm font-medium text-stone-400 underline-offset-4 transition hover:text-stone-600 hover:underline"
+            >
+              Manage categories
+            </button>
+          )}
+        </>
       )}
 
       <div className="fixed bottom-0 left-1/2 w-full max-w-md -translate-x-1/2 bg-gradient-to-t from-[#f7f7f5] via-[#f7f7f5]/95 to-transparent px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-8">
@@ -126,14 +154,25 @@ export default function App() {
         </p>
       )}
 
-      {sheet && (
-        <ItemSheet
-          mode={sheet.mode}
-          item={sheet.item}
+      {sheet?.mode === 'categories' ? (
+        <ManageCategoriesSheet
+          categories={categories}
+          counts={counts}
           onClose={() => setSheet(null)}
-          onSave={handleSave}
-          onDelete={handleDelete}
+          onCreate={handleCreateCategory}
+          onDelete={handleDeleteCategory}
         />
+      ) : (
+        sheet && (
+          <ItemSheet
+            mode={sheet.mode}
+            item={sheet.item}
+            categories={categories}
+            onClose={() => setSheet(null)}
+            onSave={handleSave}
+            onDelete={handleDelete}
+          />
+        )
       )}
     </div>
   )
