@@ -10,6 +10,7 @@ export default function ItemSheet({ mode, item, categories, onClose, onSave, onD
   const [status, setStatus] = useState(item?.status ?? 'in_stock')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
   const nameRef = useRef(null)
 
   useEffect(() => {
@@ -21,6 +22,7 @@ export default function ItemSheet({ mode, item, categories, onClose, onSave, onD
     const trimmed = name.trim()
     if (!trimmed || busy) return
     setBusy(true)
+    setError(null)
     try {
       await onSave({
         name: trimmed,
@@ -29,6 +31,8 @@ export default function ItemSheet({ mode, item, categories, onClose, onSave, onD
         unit: unit || null,
         status,
       })
+    } catch (err) {
+      setError(err?.message ?? 'Could not save. Please try again.')
     } finally {
       setBusy(false)
     }
@@ -142,6 +146,10 @@ export default function ItemSheet({ mode, item, categories, onClose, onSave, onD
             </button>
           ))}
         </div>
+
+        {error && (
+          <p className="mb-3 rounded-lg bg-red-50 px-4 py-2.5 text-center text-sm text-red-600">{error}</p>
+        )}
 
         <div className="flex gap-2">
           {editing && (

@@ -6,18 +6,20 @@ export default function ManageCategoriesSheet({ categories, counts, onClose, onC
   const [emoji, setEmoji] = useState('📦')
   const [confirmId, setConfirmId] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
 
   async function submit(e) {
     e.preventDefault()
     const trimmed = name.trim()
     if (!trimmed || busy) return
     setBusy(true)
+    setError(null)
     try {
       await onCreate({ name: trimmed, emoji })
       setName('')
       setEmoji('📦')
-    } catch {
-      /* duplicate name — sheet shows nothing; parent toasts later */
+    } catch (err) {
+      setError(err?.message ?? 'Could not add category.')
     } finally {
       setBusy(false)
     }
@@ -53,7 +55,10 @@ export default function ManageCategoriesSheet({ categories, counts, onClose, onC
           <div className="mb-2 flex gap-2">
             <input
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value)
+                setError(null)
+              }}
               placeholder="New category name"
               className="min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm font-semibold placeholder:font-normal placeholder:text-stone-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
             />
@@ -80,6 +85,10 @@ export default function ManageCategoriesSheet({ categories, counts, onClose, onC
             ))}
           </div>
         </form>
+
+        {error && (
+          <p className="mb-3 rounded-lg bg-red-50 px-4 py-2.5 text-center text-sm text-red-600">{error}</p>
+        )}
 
         <div className="space-y-1.5">
           {categories.map((c) => (
