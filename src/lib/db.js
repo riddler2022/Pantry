@@ -106,7 +106,16 @@ export async function addItem(householdId, { name, category = 'Other', quantity 
   }
 
   const data = loadData()
-  const item = { id: newId(), household_id: householdId, name, category, quantity, unit, status: 'in_stock' }
+  const item = {
+    id: newId(),
+    household_id: householdId,
+    name,
+    category,
+    quantity,
+    unit,
+    status: 'in_stock',
+    created_at: new Date().toISOString(),
+  }
   data.items.push(item)
   saveData(data)
   return item

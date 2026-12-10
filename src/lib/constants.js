@@ -33,3 +33,25 @@ export const STATUS_CYCLE = ['in_stock', 'low', 'out', 'to_buy']
 export const STATUS_ORDER = { to_buy: 0, out: 1, low: 2, in_stock: 3 }
 
 export const UNITS = ['pc', 'kg', 'g', 'L', 'ml', 'pack', 'box', 'bottle']
+
+export const SORT_OPTIONS = [
+  { id: 'category', label: 'Category' },
+  { id: 'urgency', label: 'Urgency' },
+  { id: 'name', label: 'A–Z' },
+  { id: 'recent', label: 'Recently added' },
+]
+
+export const CATEGORY_COLORS = [
+  'bg-emerald-100',
+  'bg-sky-100',
+  'bg-amber-100',
+  'bg-rose-100',
+  'bg-violet-100',
+  'bg-teal-100',
+  'bg-orange-100',
+  'bg-lime-100',
+  'bg-fuchsia-100',
+  'bg-cyan-100',
+  'bg-indigo-100',
+  'bg-pink-100',
+]
