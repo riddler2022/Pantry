@@ -153,11 +153,11 @@ export async function updateItem(itemId, patch) {
   return item
 }
 
-export async function reassignCategory(householdId, fromCategory) {
+export async function reassignCategory(householdId, fromCategory, toCategory = 'Other') {
   if (isCloud) {
     const { error } = await supabase
       .from('items')
-      .update({ category: 'Other', updated_at: new Date().toISOString() })
+      .update({ category: toCategory, updated_at: new Date().toISOString() })
       .eq('household_id', householdId)
       .eq('category', fromCategory)
     if (error) throw error
@@ -167,7 +167,7 @@ export async function reassignCategory(householdId, fromCategory) {
   const data = loadData()
   data.items.forEach((i) => {
     if (i.household_id === householdId && i.category === fromCategory) {
-      i.category = 'Other'
+      i.category = toCategory
     }
   })
   saveData(data)

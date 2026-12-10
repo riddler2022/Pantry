@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { getSession, setSession, getItems, addItem, updateItem, deleteItem } from './lib/db'
-import { getCategories, addCustomCategory, deleteCategory } from './lib/categories'
+import { getCategories, addCustomCategory, updateCategory, deleteCategory } from './lib/categories'
 import { downloadBackup, importBackup } from './lib/backup'
 import { isCloud } from './lib/supabase'
 import { STATUS_CYCLE, DEFAULT_CATEGORIES } from './lib/constants'
@@ -95,6 +95,12 @@ export default function App() {
   async function handleCreateCategory({ name, emoji }) {
     await addCustomCategory(household.id, { name, emoji })
     setCategories(await getCategories(household.id))
+  }
+
+  async function handleUpdateCategory(original, patch) {
+    await updateCategory(household.id, original, patch)
+    setCategories(await getCategories(household.id))
+    setItems(await getItems(household.id))
   }
 
   async function handleDeleteCategory(category) {
@@ -271,6 +277,7 @@ export default function App() {
           counts={counts}
           onClose={() => setSheet(null)}
           onCreate={handleCreateCategory}
+          onUpdate={handleUpdateCategory}
           onDelete={handleDeleteCategory}
         />
       ) : (

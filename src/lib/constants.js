@@ -16,11 +16,6 @@ export const DEFAULT_CATEGORIES = [
   { id: 'Other', emoji: '📦' },
 ]
 
-export const EMOJI_CHOICES = [
-  '📦', '🥬', '🍎', '🥛', '🥩', '🌾', '🍞', '🧊', '🧃', '🫘', '🍫', '🫙', '🌿',
-  '🧻', '🧼', '💊', '🐶', '🐱', '👶', '🧴', '🔧', '🌸', '⚽', '📚',
-]
-
 export const STATUSES = [
   { id: 'in_stock', label: 'In stock', emoji: '✅', pill: 'bg-emerald-500/15 text-emerald-300' },
   { id: 'low', label: 'Low', emoji: '🟡', pill: 'bg-amber-500/15 text-amber-300' },

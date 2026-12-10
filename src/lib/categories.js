@@ -92,6 +92,67 @@ export async function importCategories(householdId, exported) {
   saveAll(all)
 }
 
+export async function updateCategory(householdId, original, { name, emoji }) {
+  const newName = name.trim()
+  if (!newName) throw new Error('Category name is required')
+  const newEmoji = emoji?.trim() || original.emoji
+
+  if (newName === original.id && newEmoji === original.emoji) return
+
+  const existing = await getCategories(householdId)
+  if (existing.some((c) => c.id !== original.id && c.id.toLowerCase() === newName.toLowerCase())) {
+    throw new Error('A category with that name already exists')
+  }
+
+  const isDefault = DEFAULT_CATEGORIES.some((c) => c.id === original.id)
+
+  if (isCloud) {
+    if (isDefault) {
+      const { error: hideError } = await supabase
+        .from('hidden_categories')
+        .insert({ household_id: householdId, category_id: original.id })
+      if (hideError) throw hideError
+      const { error: upsertError } = await supabase
+        .from('custom_categories')
+        .upsert({ household_id: householdId, name: newName, emoji: newEmoji }, {
+          onConflict: 'household_id,name',
+        })
+      if (upsertError) throw upsertError
+    } else {
+      if (newName !== original.id) {
+        const { error: deleteError } = await supabase
+          .from('custom_categories')
+          .delete()
+          .eq('household_id', householdId)
+          .eq('name', original.id)
+        if (deleteError) throw deleteError
+      }
+      const { error: upsertError } = await supabase
+        .from('custom_categories')
+        .upsert({ household_id: householdId, name: newName, emoji: newEmoji }, {
+          onConflict: 'household_id,name',
+        })
+      if (upsertError) throw upsertError
+    }
+  } else {
+    const all = loadAll()
+    const e = entry(all, householdId)
+    if (isDefault) {
+      if (!e.hidden.includes(original.id)) e.hidden.push(original.id)
+      e.custom = e.custom.filter((c) => c.id.toLowerCase() !== newName.toLowerCase())
+      e.custom.push({ id: newName, emoji: newEmoji })
+    } else {
+      e.custom = e.custom.map((c) => (c.id === original.id ? { id: newName, emoji: newEmoji } : c))
+    }
+    all[householdId] = e
+    saveAll(all)
+  }
+
+  if (newName !== original.id) {
+    await reassignCategory(householdId, original.id, newName)
+  }
+}
+
 export async function addCustomCategory(householdId, { name, emoji }) {
   const displayName = name.trim()
   if (!displayName) throw new Error('Category name is required')
