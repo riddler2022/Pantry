@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getSession, setSession, getItems, addItem, updateItem, deleteItem } from './lib/db'
 import { getCategories, addCustomCategory, deleteCategory } from './lib/categories'
+import { downloadBackup, importBackup } from './lib/backup'
 import { isCloud } from './lib/supabase'
 import { STATUS_CYCLE, DEFAULT_CATEGORIES } from './lib/constants'
 import HouseholdGate from './components/HouseholdGate'
@@ -19,12 +20,23 @@ function summary(items) {
   return parts.join(' · ')
 }
 
+function lastSweptLabel(ts) {
+  if (!ts) return 'Sweep your stock and build your shopping list'
+  const days = Math.floor((Date.now() - ts) / 86400000)
+  if (days <= 0) return 'Last swept today'
+  if (days === 1) return 'Last swept yesterday'
+  return `Last swept ${days} days ago`
+}
+
 export default function App() {
   const [household, setHousehold] = useState(undefined)
   const [items, setItems] = useState(null)
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES)
   const [sheet, setSheet] = useState(null)
   const [weekly, setWeekly] = useState(false)
+  const [toast, setToast] = useState(null)
+  const toastTimer = useRef(null)
+  const importInputRef = useRef(null)
 
   useEffect(() => {
     setHousehold(getSession())
@@ -36,9 +48,23 @@ export default function App() {
     getCategories(household.id).then(setCategories).catch(() => {})
   }, [household])
 
+  function showToast(message, kind = 'ok') {
+    clearTimeout(toastTimer.current)
+    setToast({ message, kind })
+    toastTimer.current = setTimeout(() => setToast(null), 3000)
+  }
+
+  function showError(err) {
+    showToast(err?.message ?? 'Something went wrong', 'error')
+  }
+
   async function handleUpdateItem(itemId, patch) {
-    const updated = await updateItem(itemId, patch)
-    setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)))
+    try {
+      const updated = await updateItem(itemId, patch)
+      setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)))
+    } catch (err) {
+      showError(err)
+    }
   }
 
   async function handleSave(draft) {
@@ -52,15 +78,18 @@ export default function App() {
   }
 
   async function handleDelete(id) {
-    await deleteItem(id)
-    setItems((prev) => prev.filter((i) => i.id !== id))
-    setSheet(null)
+    try {
+      await deleteItem(id)
+      setItems((prev) => prev.filter((i) => i.id !== id))
+      setSheet(null)
+    } catch (err) {
+      showError(err)
+    }
   }
 
   async function handleCycleStatus(item) {
     const next = STATUS_CYCLE[(STATUS_CYCLE.indexOf(item.status) + 1) % STATUS_CYCLE.length]
-    const updated = await updateItem(item.id, { status: next })
-    setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)))
+    await handleUpdateItem(item.id, { status: next })
   }
 
   async function handleCreateCategory({ name, emoji }) {
@@ -74,9 +103,36 @@ export default function App() {
     setItems((prev) => prev.map((i) => (i.category === category.id ? { ...i, category: 'Other' } : i)))
   }
 
+  function closeWeekly() {
+    localStorage.setItem(`pantry:lastWeekly:${household.id}`, String(Date.now()))
+    setWeekly(false)
+  }
+
+  function handleExport() {
+    if (!items) return
+    downloadBackup(household, items, categories)
+    showToast('Backup downloaded')
+  }
+
+  async function handleImportFile(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!window.confirm(`Import ${file.name}? Its items will be added to this household.`)) return
+    try {
+      const count = await importBackup(file, household)
+      setItems(await getItems(household.id))
+      setCategories(await getCategories(household.id))
+      showToast(`Imported ${count} item${count === 1 ? '' : 's'}`)
+    } catch (err) {
+      showError(err)
+    }
+  }
+
   async function copyCode() {
     try {
       await navigator.clipboard.writeText(household.code)
+      showToast('Household code copied')
     } catch {
       /* clipboard unavailable */
     }
@@ -92,9 +148,20 @@ export default function App() {
 
   const counts =
     items?.reduce((acc, i) => ({ ...acc, [i.category]: (acc[i.category] ?? 0) + 1 }), {}) ?? {}
+  const lastWeeklyAt = Number(localStorage.getItem(`pantry:lastWeekly:${household.id}`)) || null
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md px-5 pb-32 pt-8">
+      {toast && (
+        <div
+          className={`fixed left-1/2 top-4 z-[60] -translate-x-1/2 rounded-full px-4 py-2 text-sm font-medium text-white shadow-lg ${
+            toast.kind === 'error' ? 'bg-red-600' : 'bg-stone-800'
+          }`}
+        >
+          {toast.message}
+        </div>
+      )}
+
       <header className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-stone-900">Pantry</h1>
@@ -135,7 +202,7 @@ export default function App() {
             <span className="text-2xl">🗓️</span>
             <div className="flex-1">
               <p className="font-bold">Weekly update</p>
-              <p className="text-sm text-emerald-100">Sweep your stock and build your shopping list</p>
+              <p className="text-sm text-emerald-100">{lastSweptLabel(lastWeeklyAt)}</p>
             </div>
             <span className="text-lg opacity-80">→</span>
           </button>
@@ -145,14 +212,32 @@ export default function App() {
             onCycle={handleCycleStatus}
             onEdit={(item) => setSheet({ mode: 'edit', item })}
           />
-          {items.length > 0 && (
+          <div className="mt-10 flex items-center justify-center gap-3 text-xs text-stone-400">
+            <button onClick={handleExport} className="transition hover:text-stone-600 hover:underline">
+              Export data
+            </button>
+            <span>·</span>
+            <button
+              onClick={() => importInputRef.current?.click()}
+              className="transition hover:text-stone-600 hover:underline"
+            >
+              Import data
+            </button>
+            <span>·</span>
             <button
               onClick={() => setSheet({ mode: 'categories' })}
-              className="mx-auto mt-8 block text-sm font-medium text-stone-400 underline-offset-4 transition hover:text-stone-600 hover:underline"
+              className="transition hover:text-stone-600 hover:underline"
             >
               Manage categories
             </button>
-          )}
+          </div>
+          <input
+            ref={importInputRef}
+            type="file"
+            accept="application/json,.json"
+            onChange={handleImportFile}
+            className="hidden"
+          />
         </>
       )}
 
@@ -176,7 +261,7 @@ export default function App() {
           items={items}
           categories={categories}
           onUpdate={handleUpdateItem}
-          onExit={() => setWeekly(false)}
+          onExit={closeWeekly}
         />
       )}
 

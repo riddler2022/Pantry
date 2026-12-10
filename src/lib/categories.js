@@ -46,6 +46,52 @@ export async function getCategories(householdId) {
   ]
 }
 
+export async function importCategories(householdId, exported) {
+  if (!Array.isArray(exported) || exported.length === 0) return
+
+  const customs = exported.filter(
+    (c) => c?.id && !DEFAULT_CATEGORIES.some((d) => d.id === c.id)
+  )
+  const hidden = DEFAULT_CATEGORIES.map((d) => d.id).filter(
+    (id) => id !== 'Other' && !exported.some((c) => c.id === id)
+  )
+
+  if (isCloud) {
+    if (customs.length > 0) {
+      const { error } = await supabase
+        .from('custom_categories')
+        .upsert(
+          customs.map((c) => ({ household_id: householdId, name: c.id, emoji: c.emoji ?? '📦' })),
+          { onConflict: 'household_id,name' }
+        )
+      if (error) throw error
+    }
+    if (hidden.length > 0) {
+      const { error } = await supabase
+        .from('hidden_categories')
+        .upsert(
+          hidden.map((id) => ({ household_id: householdId, category_id: id })),
+          { onConflict: 'household_id,category_id' }
+        )
+      if (error) throw error
+    }
+    return
+  }
+
+  const all = loadAll()
+  const e = entry(all, householdId)
+  customs.forEach((c) => {
+    if (!e.custom.some((x) => x.id.toLowerCase() === c.id.toLowerCase())) {
+      e.custom.push({ id: c.id, emoji: c.emoji ?? '📦' })
+    }
+  })
+  hidden.forEach((id) => {
+    if (!e.hidden.includes(id)) e.hidden.push(id)
+  })
+  all[householdId] = e
+  saveAll(all)
+}
+
 export async function addCustomCategory(householdId, { name, emoji }) {
   const displayName = name.trim()
   if (!displayName) throw new Error('Category name is required')

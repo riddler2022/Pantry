@@ -161,6 +161,17 @@ export async function reassignCategory(householdId, fromCategory) {
   saveData(data)
 }
 
+export function replaceLocalItems(householdId, importedItems) {
+  const data = loadData()
+  const existing = new Set(data.items.map((i) => `${i.household_id}:${i.name.toLowerCase()}`))
+  importedItems.forEach((i) => {
+    if (!existing.has(`${householdId}:${i.name.toLowerCase()}`)) {
+      data.items.push({ ...i, id: newId(), household_id: householdId })
+    }
+  })
+  saveData(data)
+}
+
 export async function deleteItem(itemId) {
   if (isCloud) {
     const { error } = await supabase.from('items').delete().eq('id', itemId)
