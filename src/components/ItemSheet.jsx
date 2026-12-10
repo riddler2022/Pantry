@@ -25,7 +25,7 @@ export default function ItemSheet({ mode, item, categories, onClose, onSave, onD
       await onSave({
         name: trimmed,
         category,
-        quantity: Math.max(1, quantity),
+        quantity: Math.max(0, quantity),
         unit: unit || null,
         status,
       })
@@ -88,16 +88,16 @@ export default function ItemSheet({ mode, item, categories, onClose, onSave, onD
         <div className="mb-4 flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+            onClick={() => setQuantity((q) => Math.max(0, q - 1))}
             className="h-11 w-11 shrink-0 rounded-xl bg-stone-100 text-xl font-bold text-stone-600 transition hover:bg-stone-200 active:scale-95"
           >
             −
           </button>
           <input
             type="number"
-            min="1"
+            min="0"
             value={quantity}
-            onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
+            onChange={(e) => setQuantity(Math.max(0, Number(e.target.value) || 0))}
             className="h-11 w-16 rounded-xl border border-stone-300 text-center text-lg font-semibold focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
           />
           <button

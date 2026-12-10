@@ -9,7 +9,7 @@ function StatusQuick({ item, onSet }) {
           key={s.id}
           onClick={() => onSet(s.id)}
           title={s.label}
-          className={`h-8 w-8 rounded-lg text-sm transition ${
+          className={`h-7 w-7 rounded-lg text-xs transition ${
             item.status === s.id
               ? `${s.pill} ring-2 ring-stone-800/15`
               : 'bg-stone-100 opacity-45 hover:opacity-100'
@@ -63,7 +63,7 @@ export default function WeeklyUpdateView({ items, categories, onUpdate, onExit }
   const [reviewed, setReviewed] = useState(() => new Set())
   const [copied, setCopied] = useState(false)
 
-  const needed = items.filter((i) => i.status !== 'in_stock')
+  const needed = items.filter((i) => ['to_buy', 'out', 'low'].includes(i.status))
   const progress = items.length === 0 ? 1 : reviewed.size / items.length
 
   function touch(id, patch) {
