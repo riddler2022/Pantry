@@ -155,7 +155,7 @@ export default function App() {
       {toast && (
         <div
           className={`fixed left-1/2 top-4 z-[60] -translate-x-1/2 rounded-full px-4 py-2 text-sm font-medium text-white shadow-lg ${
-            toast.kind === 'error' ? 'bg-red-600' : 'bg-stone-800'
+            toast.kind === 'error' ? 'bg-red-600' : 'bg-stone-700'
           }`}
         >
           {toast.message}
@@ -164,14 +164,14 @@ export default function App() {
 
       <header className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-stone-900">Pantry</h1>
-          <p className="mt-0.5 text-sm text-stone-500">{summary(items)}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-stone-100">Pantry</h1>
+          <p className="mt-0.5 text-sm text-stone-400">{summary(items)}</p>
         </div>
         <div className="flex items-center gap-1">
           <button
             onClick={copyCode}
             title="Copy household code"
-            className="rounded-lg bg-stone-200/70 px-2.5 py-1.5 font-mono text-sm font-bold tracking-widest text-stone-600 transition hover:bg-stone-300/70"
+            className="rounded-lg bg-stone-800 px-2.5 py-1.5 font-mono text-sm font-bold tracking-widest text-stone-300 transition hover:bg-stone-700/70"
           >
             {household.code}
           </button>
@@ -180,7 +180,7 @@ export default function App() {
               setSession(null)
               window.location.reload()
             }}
-            className="rounded-lg px-3 py-1.5 text-sm text-stone-400 transition hover:bg-stone-200 hover:text-stone-600"
+            className="rounded-lg px-3 py-1.5 text-sm text-stone-400 transition hover:bg-stone-800 hover:text-stone-300"
           >
             Leave
           </button>
@@ -190,7 +190,7 @@ export default function App() {
       {items === null ? (
         <div className="space-y-2">
           {[0, 1, 2].map((n) => (
-            <div key={n} className="h-[68px] animate-pulse rounded-2xl bg-stone-200/60" />
+            <div key={n} className="h-[68px] animate-pulse rounded-2xl bg-stone-800/60" />
           ))}
         </div>
       ) : (
@@ -213,20 +213,20 @@ export default function App() {
             onEdit={(item) => setSheet({ mode: 'edit', item })}
           />
           <div className="mt-10 flex items-center justify-center gap-3 text-xs text-stone-400">
-            <button onClick={handleExport} className="transition hover:text-stone-600 hover:underline">
+            <button onClick={handleExport} className="transition hover:text-stone-300 hover:underline">
               Export data
             </button>
             <span>·</span>
             <button
               onClick={() => importInputRef.current?.click()}
-              className="transition hover:text-stone-600 hover:underline"
+              className="transition hover:text-stone-300 hover:underline"
             >
               Import data
             </button>
             <span>·</span>
             <button
               onClick={() => setSheet({ mode: 'categories' })}
-              className="transition hover:text-stone-600 hover:underline"
+              className="transition hover:text-stone-300 hover:underline"
             >
               Manage categories
             </button>
@@ -241,7 +241,7 @@ export default function App() {
         </>
       )}
 
-      <div className="fixed bottom-0 left-1/2 w-full max-w-md -translate-x-1/2 bg-gradient-to-t from-[#f7f7f5] via-[#f7f7f5]/95 to-transparent px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-8">
+      <div className="fixed bottom-0 left-1/2 w-full max-w-md -translate-x-1/2 bg-gradient-to-t from-[#0c0a09] via-[#0c0a09]/95 to-transparent px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-8">
         <button
           onClick={() => setSheet({ mode: 'add' })}
           className="w-full rounded-2xl bg-emerald-600 py-4 text-base font-semibold text-white shadow-lg shadow-emerald-600/25 transition hover:bg-emerald-700 active:scale-[0.98]"

@@ -22,11 +22,11 @@ export const EMOJI_CHOICES = [
 ]
 
 export const STATUSES = [
-  { id: 'in_stock', label: 'In stock', emoji: '✅', pill: 'bg-emerald-100 text-emerald-700' },
-  { id: 'low', label: 'Low', emoji: '🟡', pill: 'bg-amber-100 text-amber-700' },
-  { id: 'out', label: 'Out', emoji: '🔴', pill: 'bg-red-100 text-red-700' },
-  { id: 'to_buy', label: 'To buy', emoji: '🛒', pill: 'bg-sky-100 text-sky-700' },
-  { id: 'on_hold', label: 'On hold', emoji: '⏸️', pill: 'bg-purple-100 text-purple-700' },
+  { id: 'in_stock', label: 'In stock', emoji: '✅', pill: 'bg-emerald-500/15 text-emerald-300' },
+  { id: 'low', label: 'Low', emoji: '🟡', pill: 'bg-amber-500/15 text-amber-300' },
+  { id: 'out', label: 'Out', emoji: '🔴', pill: 'bg-red-500/15 text-red-300' },
+  { id: 'to_buy', label: 'To buy', emoji: '🛒', pill: 'bg-sky-500/15 text-sky-300' },
+  { id: 'on_hold', label: 'On hold', emoji: '⏸️', pill: 'bg-purple-500/15 text-purple-300' },
 ]
 
 export const STATUS_CYCLE = ['in_stock', 'low', 'out', 'to_buy', 'on_hold']
@@ -43,16 +43,16 @@ export const SORT_OPTIONS = [
 ]
 
 export const CATEGORY_COLORS = [
-  'bg-emerald-100',
-  'bg-sky-100',
-  'bg-amber-100',
-  'bg-rose-100',
-  'bg-violet-100',
-  'bg-teal-100',
-  'bg-orange-100',
-  'bg-lime-100',
-  'bg-fuchsia-100',
-  'bg-cyan-100',
-  'bg-indigo-100',
-  'bg-pink-100',
+  'bg-emerald-500/15',
+  'bg-sky-500/15',
+  'bg-amber-500/15',
+  'bg-rose-500/15',
+  'bg-violet-500/15',
+  'bg-teal-500/15',
+  'bg-orange-500/15',
+  'bg-lime-500/15',
+  'bg-fuchsia-500/15',
+  'bg-cyan-500/15',
+  'bg-indigo-500/15',
+  'bg-pink-500/15',
 ]
