@@ -7,6 +7,7 @@ import HouseholdGate from './components/HouseholdGate'
 import InventoryView from './components/InventoryView'
 import ItemSheet from './components/ItemSheet'
 import ManageCategoriesSheet from './components/ManageCategoriesSheet'
+import WeeklyUpdateView from './components/WeeklyUpdateView'
 
 function summary(items) {
   if (!items) return ''
@@ -23,6 +24,7 @@ export default function App() {
   const [items, setItems] = useState(null)
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES)
   const [sheet, setSheet] = useState(null)
+  const [weekly, setWeekly] = useState(false)
 
   useEffect(() => {
     setHousehold(getSession())
@@ -34,10 +36,14 @@ export default function App() {
     getCategories(household.id).then(setCategories).catch(() => {})
   }, [household])
 
+  async function handleUpdateItem(itemId, patch) {
+    const updated = await updateItem(itemId, patch)
+    setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)))
+  }
+
   async function handleSave(draft) {
     if (sheet?.mode === 'edit') {
-      const updated = await updateItem(sheet.item.id, draft)
-      setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)))
+      await handleUpdateItem(sheet.item.id, draft)
     } else {
       const created = await addItem(household.id, draft)
       setItems((prev) => [...prev, created])
@@ -122,6 +128,17 @@ export default function App() {
         </div>
       ) : (
         <>
+          <button
+            onClick={() => setWeekly(true)}
+            className="mb-6 flex w-full items-center gap-3 rounded-2xl bg-emerald-600 p-4 text-left text-white shadow-lg shadow-emerald-600/20 transition active:scale-[0.99]"
+          >
+            <span className="text-2xl">🗓️</span>
+            <div className="flex-1">
+              <p className="font-bold">Weekly update</p>
+              <p className="text-sm text-emerald-100">Sweep your stock and build your shopping list</p>
+            </div>
+            <span className="text-lg opacity-80">→</span>
+          </button>
           <InventoryView
             items={items}
             categories={categories}
@@ -152,6 +169,15 @@ export default function App() {
         <p className="mt-6 text-center text-xs text-stone-400">
           Local mode — connect Supabase to sync across devices.
         </p>
+      )}
+
+      {weekly && (
+        <WeeklyUpdateView
+          items={items}
+          categories={categories}
+          onUpdate={handleUpdateItem}
+          onExit={() => setWeekly(false)}
+        />
       )}
 
       {sheet?.mode === 'categories' ? (
