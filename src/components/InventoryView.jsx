@@ -58,7 +58,7 @@ function NoMatches({ query, onClear }) {
 
 export default function InventoryView({ items, categories, onCycle, onEdit }) {
   const [query, setQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all')
+  const [statusFilters, setStatusFilters] = useState([])
   const [sort, setSort] = useState('category')
 
   if (items.length === 0) return <EmptyState />
@@ -66,7 +66,7 @@ export default function InventoryView({ items, categories, onCycle, onEdit }) {
   const q = query.trim().toLowerCase()
   const filtered = items.filter(
     (i) =>
-      (statusFilter === 'all' || i.status === statusFilter) &&
+      (statusFilters.length === 0 || statusFilters.includes(i.status)) &&
       (q === '' || i.name.toLowerCase().includes(q))
   )
 
@@ -135,9 +135,17 @@ export default function InventoryView({ items, categories, onCycle, onEdit }) {
           {chips.map((c) => (
             <button
               key={c.id}
-              onClick={() => setStatusFilter(c.id)}
+              onClick={() =>
+                setStatusFilters((prev) =>
+                  c.id === 'all'
+                    ? []
+                    : prev.includes(c.id)
+                      ? prev.filter((s) => s !== c.id)
+                      : [...prev, c.id]
+                )
+              }
               className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                statusFilter === c.id
+                (c.id === 'all' ? statusFilters.length === 0 : statusFilters.includes(c.id))
                   ? 'bg-stone-800 text-white'
                   : 'bg-stone-200/70 text-stone-500 hover:bg-stone-300/70'
               }`}
@@ -166,7 +174,7 @@ export default function InventoryView({ items, categories, onCycle, onEdit }) {
           query={query}
           onClear={() => {
             setQuery('')
-            setStatusFilter('all')
+            setStatusFilters([])
           }}
         />
       ) : grouped ? (

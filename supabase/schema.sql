@@ -4,6 +4,11 @@
 -- NOTE (MVP): the app has no user accounts — households are joined with a
 -- short code. These policies intentionally allow anonymous access scoped to
 -- the connected project keys. Tighten before making a project public.
+--
+-- If you created the tables before the 'on_hold' status existed, migrate with:
+--   alter table items drop constraint items_status_check;
+--   alter table items add constraint items_status_check
+--     check (status in ('in_stock', 'low', 'out', 'to_buy', 'on_hold'));
 
 create table if not exists households (
   id uuid primary key default gen_random_uuid(),
@@ -19,7 +24,7 @@ create table if not exists items (
   quantity integer not null default 1,
   unit text,
   status text not null default 'in_stock'
-    check (status in ('in_stock', 'low', 'out', 'to_buy')),
+    check (status in ('in_stock', 'low', 'out', 'to_buy', 'on_hold')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
