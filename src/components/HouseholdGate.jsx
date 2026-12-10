@@ -46,17 +46,17 @@ export default function HouseholdGate() {
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-600 text-3xl shadow-lg shadow-emerald-600/20">
             🧺
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-stone-900">Pantry</h1>
-          <p className="mt-2 text-sm text-stone-500">
+          <h1 className="text-3xl font-bold tracking-tight text-stone-100">Pantry</h1>
+          <p className="mt-2 text-sm text-stone-400">
             Track your grocery essentials, week after week.
           </p>
         </div>
 
-        <div className="mb-6 grid grid-cols-2 gap-1 rounded-xl bg-stone-200/70 p-1">
+        <div className="mb-6 grid grid-cols-2 gap-1 rounded-xl bg-stone-800 p-1">
           <button
             onClick={() => { setMode('create'); setError(null) }}
             className={`rounded-lg py-2 text-sm font-semibold transition ${
-              mode === 'create' ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500'
+              mode === 'create' ? 'bg-stone-900 text-white shadow-sm' : 'text-stone-400'
             }`}
           >
             Start fresh
@@ -64,7 +64,7 @@ export default function HouseholdGate() {
           <button
             onClick={() => { setMode('join'); setError(null) }}
             className={`rounded-lg py-2 text-sm font-semibold transition ${
-              mode === 'join' ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500'
+              mode === 'join' ? 'bg-stone-900 text-white shadow-sm' : 'text-stone-400'
             }`}
           >
             Join household
@@ -73,7 +73,7 @@ export default function HouseholdGate() {
 
         {mode === 'create' ? (
           <div>
-            <p className="mb-4 text-sm leading-relaxed text-stone-500">
+            <p className="mb-4 text-sm leading-relaxed text-stone-400">
               Create a household and share its code with the people you live with — everyone sees the
               same inventory.
             </p>
@@ -87,7 +87,7 @@ export default function HouseholdGate() {
           </div>
         ) : (
           <form onSubmit={handleJoin}>
-            <p className="mb-4 text-sm leading-relaxed text-stone-500">
+            <p className="mb-4 text-sm leading-relaxed text-stone-400">
               Enter the 6-character code shared by your household.
             </p>
             <input
@@ -96,7 +96,7 @@ export default function HouseholdGate() {
               placeholder="ABC123"
               maxLength={6}
               autoFocus
-              className="mb-4 w-full rounded-xl border border-stone-300 bg-white py-3 text-center text-2xl font-bold tracking-[0.4em] uppercase placeholder:text-stone-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
+              className="mb-4 w-full rounded-xl border border-stone-700 bg-stone-900 py-3 text-center text-2xl font-bold tracking-[0.4em] uppercase placeholder:text-stone-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
             />
             <button
               type="submit"
@@ -109,7 +109,7 @@ export default function HouseholdGate() {
         )}
 
         {error && (
-          <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-center text-sm text-red-600">
+          <p className="mt-4 rounded-lg bg-red-500/10 px-4 py-3 text-center text-sm text-red-300">
             {error}
           </p>
         )}
