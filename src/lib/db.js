@@ -132,6 +132,26 @@ export async function updateItem(itemId, patch) {
   return item
 }
 
+export async function reassignCategory(householdId, fromCategory) {
+  if (isCloud) {
+    const { error } = await supabase
+      .from('items')
+      .update({ category: 'Other', updated_at: new Date().toISOString() })
+      .eq('household_id', householdId)
+      .eq('category', fromCategory)
+    if (error) throw error
+    return
+  }
+
+  const data = loadData()
+  data.items.forEach((i) => {
+    if (i.household_id === householdId && i.category === fromCategory) {
+      i.category = 'Other'
+    }
+  })
+  saveData(data)
+}
+
 export async function deleteItem(itemId) {
   if (isCloud) {
     const { error } = await supabase.from('items').delete().eq('id', itemId)

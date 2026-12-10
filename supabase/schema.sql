@@ -26,11 +26,33 @@ create table if not exists items (
 
 create index if not exists items_household_idx on items (household_id);
 
+create table if not exists custom_categories (
+  household_id uuid not null references households (id) on delete cascade,
+  name text not null,
+  emoji text not null default '📦',
+  created_at timestamptz not null default now(),
+  primary key (household_id, name)
+);
+
+create table if not exists hidden_categories (
+  household_id uuid not null references households (id) on delete cascade,
+  category_id text not null,
+  primary key (household_id, category_id)
+);
+
 alter table households enable row level security;
 alter table items enable row level security;
+alter table custom_categories enable row level security;
+alter table hidden_categories enable row level security;
 
 create policy "anon full access households"
   on households for all to anon using (true) with check (true);
 
 create policy "anon full access items"
   on items for all to anon using (true) with check (true);
+
+create policy "anon full access custom_categories"
+  on custom_categories for all to anon using (true) with check (true);
+
+create policy "anon full access hidden_categories"
+  on hidden_categories for all to anon using (true) with check (true);
