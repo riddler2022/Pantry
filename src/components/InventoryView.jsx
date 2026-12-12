@@ -131,30 +131,6 @@ export default function InventoryView({ items, categories, onCycle, onEdit }) {
   return (
     <div>
       <div className="sticky top-0 z-10 -mx-5 bg-[#0c0a09]/95 px-5 pb-3 pt-2 backdrop-blur">
-        <div className="mb-2 grid grid-cols-2 gap-1 rounded-xl bg-stone-800/70 p-1">
-          <button
-            onClick={() => setOpenCategory(null)}
-            className={`rounded-lg py-1.5 text-sm font-semibold transition ${
-              view === 'categories' && !openCategory
-                ? 'bg-stone-900 text-white shadow-sm'
-                : 'text-stone-400'
-            }`}
-          >
-            Categories
-          </button>
-          <button
-            onClick={() => {
-              setView('items')
-              setOpenCategory(null)
-            }}
-            className={`rounded-lg py-1.5 text-sm font-semibold transition ${
-              view === 'items' ? 'bg-stone-900 text-white shadow-sm' : 'text-stone-400'
-            }`}
-          >
-            Items
-          </button>
-        </div>
-
         <div className="relative">
           <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-stone-500">
             🔍
@@ -174,7 +150,31 @@ export default function InventoryView({ items, categories, onCycle, onEdit }) {
             </button>
           )}
         </div>
-        <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <div className="mb-2 mt-2 grid grid-cols-2 gap-1 rounded-xl bg-stone-800/70 p-1">
+          <button
+            onClick={() => {
+              setView('categories')
+              setOpenCategory(null)
+            }}
+            className={`rounded-lg py-1.5 text-sm font-semibold transition ${
+              view === 'categories' ? 'bg-stone-900 text-white shadow-sm' : 'text-stone-400'
+            }`}
+          >
+            Categories
+          </button>
+          <button
+            onClick={() => {
+              setView('items')
+              setOpenCategory(null)
+            }}
+            className={`rounded-lg py-1.5 text-sm font-semibold transition ${
+              view === 'items' ? 'bg-stone-900 text-white shadow-sm' : 'text-stone-400'
+            }`}
+          >
+            Items
+          </button>
+        </div>
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
           {chips.map((c) => (
             <button
               key={c.id}
