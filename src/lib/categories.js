@@ -35,14 +35,14 @@ export async function getCategories(householdId) {
     const hidden = new Set(hiddenRes.data.map((r) => r.category_id))
     return [
       ...DEFAULT_CATEGORIES.filter((c) => !hidden.has(c.id)),
-      ...customRes.data.map((r) => ({ id: r.name, emoji: r.emoji })),
+      ...customRes.data.map((r) => ({ id: r.name, emoji: r.emoji, custom: true })),
     ]
   }
 
   const e = entry(loadAll(), householdId)
   return [
     ...DEFAULT_CATEGORIES.filter((c) => !e.hidden.includes(c.id)),
-    ...e.custom,
+    ...e.custom.map((c) => ({ ...c, custom: true })),
   ]
 }
 
@@ -104,13 +104,16 @@ export async function updateCategory(householdId, original, { name, emoji }) {
     throw new Error('A category with that name already exists')
   }
 
-  const isDefault = DEFAULT_CATEGORIES.some((c) => c.id === original.id)
+  const isStoredCustom = Boolean(original.custom)
+  const isDefault = !isStoredCustom && DEFAULT_CATEGORIES.some((c) => c.id === original.id)
 
   if (isCloud) {
     if (isDefault) {
       const { error: hideError } = await supabase
         .from('hidden_categories')
-        .insert({ household_id: householdId, category_id: original.id })
+        .upsert({ household_id: householdId, category_id: original.id }, {
+          onConflict: 'household_id,category_id',
+        })
       if (hideError) throw hideError
       const { error: upsertError } = await supabase
         .from('custom_categories')
@@ -180,8 +183,10 @@ export async function addCustomCategory(householdId, { name, emoji }) {
 export async function deleteCategory(householdId, category) {
   if (category.id === 'Other') throw new Error('The Other category cannot be removed')
 
+  const isStoredCustom = Boolean(category.custom)
+
   if (isCloud) {
-    if (DEFAULT_CATEGORIES.some((c) => c.id === category.id)) {
+    if (!isStoredCustom && DEFAULT_CATEGORIES.some((c) => c.id === category.id)) {
       const { error } = await supabase
         .from('hidden_categories')
         .insert({ household_id: householdId, category_id: category.id })
@@ -197,7 +202,7 @@ export async function deleteCategory(householdId, category) {
   } else {
     const all = loadAll()
     const e = entry(all, householdId)
-    if (DEFAULT_CATEGORIES.some((c) => c.id === category.id)) {
+    if (!isStoredCustom && DEFAULT_CATEGORIES.some((c) => c.id === category.id)) {
       if (!e.hidden.includes(category.id)) e.hidden.push(category.id)
     } else {
       e.custom = e.custom.filter((c) => c.id !== category.id)
